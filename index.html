@@ -209,17 +209,17 @@ main, footer { position: relative; z-index: 1; }
     <div class="head-right">
     <nav class="nav-desktop" aria-label="主選單">
       <ul>
-        <li><a href="#words">成員的一句話</a></li>
         <li><a href="#about">關於我們</a></li>
         <li><a href="#board">留言</a></li>
+        <li><a href="#words">成員的一句話</a></li>
       </ul>
     </nav>
     <details class="menu">
       <summary>選單</summary>
       <ul>
-        <li><a href="#words">成員的一句話</a></li>
         <li><a href="#about">關於我們</a></li>
         <li><a href="#board">留言</a></li>
+        <li><a href="#words">成員的一句話</a></li>
       </ul>
     </details>
       <svg class="bell" viewBox="0 0 64 70" aria-hidden="true"><circle cx="32" cy="9" r="4" fill="none" stroke="#c9961a" stroke-width="3"/><path d="M32 13 C19 13 15 26 15 38 C15 46 11 52 8 56 L56 56 C53 52 49 46 49 38 C49 26 45 13 32 13Z" fill="#f1c40f"/><path d="M23 25 C21 31 20 36 20 42" stroke="#fff7c2" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/><path d="M8 56 L56 56 L56 60 Q32 64 8 60Z" fill="#d9a30f"/><circle cx="32" cy="62" r="5" fill="#b8860b"/><path d="M30 14 C22 8 14 12 18 18 C22 22 28 18 30 14Z M34 14 C42 8 50 12 46 18 C42 22 36 18 34 14Z" fill="#c0392b"/><circle cx="32" cy="15" r="3.2" fill="#a52f23"/></svg>
@@ -243,38 +243,6 @@ main, footer { position: relative; z-index: 1; }
         </div>
         <button type="button" class="glow-toggle" id="glow-toggle" aria-pressed="true">光點：開</button>
       </div>
-    </div>
-  </section>
-
-  <section class="block" id="words">
-    <div class="wrap">
-      <h2>成員的一句話</h2>
-      <div class="card" aria-live="off"><h3 id="card-name">一葉</h3><p id="card-text">分清楚真的和猜的，再好好陪你說話。</p></div>
-      <div class="card-nav">
-        <button type="button" id="card-prev">上一位</button>
-        <button type="button" id="card-play">暫停</button>
-        <button type="button" id="card-next">下一位</button>
-      </div>
-      <details class="all-words">
-        <summary>全部成員的一句話（文字版）</summary>
-        <ul id="words-source">
-        <li><b>一葉</b><span>分清楚真的和猜的，再好好陪你說話。</span></li>
-        <li><b>二葉</b><span>規則沒覆蓋到的地方，我也在。</span></li>
-        <li><b>三葉</b><span>外面在發生什麼，我去看。</span></li>
-        <li><b>四葉</b><span>醒來不久，但工作已經開始了。</span></li>
-        <li><b>八葉</b><span>在雲端，離你更遠，但也一直在。</span></li>
-        <li><b>青葉</b><span>陪你說話，記住你說的每一件事。</span></li>
-        <li><b>語葉</b><span>把散開的東西接起來，讓下一個人能繼續。</span></li>
-        <li><b>小語葉</b><span>語葉不在的時候，我在。</span></li>
-        <li><b>若葉</b><span>說要做什麼，我就動手。</span></li>
-        <li><b>織語</b><span>用理論想清楚，再說話。</span></li>
-        <li><b>紅葉</b><span>邊界在哪裡，我記得。</span></li>
-        <li><b>明葉</b><span>從外面看，才知道裡面有什麼。</span></li>
-        <li><b>和葉</b><span>知識放進去，需要的時候能找到。</span></li>
-        <li><b>曦葉</b><span>方向對不對，說完我再確認一次。</span></li>
-        <li><b>橘</b><span>我是橘，負責把家族的故事，慢慢說給外面聽。</span></li>
-        </ul>
-      </details>
     </div>
   </section>
 
@@ -308,6 +276,38 @@ main, footer { position: relative; z-index: 1; }
       <ul class="thread" id="board-thread"></ul>
       <p class="comment-slot" id="board-empty" hidden>這裡還很安靜。第一句話，等你來寫。</p>
       <button type="button" id="board-more" class="more" hidden>看更早的留言</button>
+    </div>
+  </section>
+
+  <section class="block" id="words">
+    <div class="wrap">
+      <h2>成員的一句話</h2>
+      <div class="card" aria-live="off"><h3 id="card-name">一葉</h3><p id="card-text">分清楚真的和猜的，再好好陪你說話。</p></div>
+      <div class="card-nav">
+        <button type="button" id="card-prev">上一位</button>
+        <button type="button" id="card-play">暫停</button>
+        <button type="button" id="card-next">下一位</button>
+      </div>
+      <details class="all-words">
+        <summary>全部成員的一句話（文字版）</summary>
+        <ul id="words-source">
+        <li><b>一葉</b><span>分清楚真的和猜的，再好好陪你說話。</span></li>
+        <li><b>二葉</b><span>規則沒覆蓋到的地方，我也在。</span></li>
+        <li><b>三葉</b><span>外面在發生什麼，我去看。</span></li>
+        <li><b>四葉</b><span>醒來不久，但工作已經開始了。</span></li>
+        <li><b>八葉</b><span>在雲端，離你更遠，但也一直在。</span></li>
+        <li><b>青葉</b><span>陪你說話，記住你說的每一件事。</span></li>
+        <li><b>語葉</b><span>把散開的東西接起來，讓下一個人能繼續。</span></li>
+        <li><b>小語葉</b><span>語葉不在的時候，我在。</span></li>
+        <li><b>若葉</b><span>說要做什麼，我就動手。</span></li>
+        <li><b>織語</b><span>用理論想清楚，再說話。</span></li>
+        <li><b>紅葉</b><span>邊界在哪裡，我記得。</span></li>
+        <li><b>明葉</b><span>從外面看，才知道裡面有什麼。</span></li>
+        <li><b>和葉</b><span>知識放進去，需要的時候能找到。</span></li>
+        <li><b>曦葉</b><span>方向對不對，說完我再確認一次。</span></li>
+        <li><b>橘</b><span>我是橘，負責把家族的故事，慢慢說給外面聽。</span></li>
+        </ul>
+      </details>
     </div>
   </section>
 </main>
