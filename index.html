@@ -145,17 +145,26 @@ footer .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; justify-cont
 body { margin: 0; }
 img { max-width: 100%; }
 header.site { border-top: 5px solid var(--xmas-red); border-bottom: 2px solid var(--xmas-gold); }
-.hero .kicker, #xmas .kicker { color: var(--xmas-red); }
+.hero .kicker { color: var(--xmas-red); }
 .btn.primary { background: var(--xmas-red); border-color: var(--xmas-red); color: #fff; }
 .countdown { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; margin: 0; padding: 12px 0; border-top: 2px solid var(--xmas-gold); border-bottom: 2px solid var(--xmas-gold); font-variant-numeric: tabular-nums; }
 .countdown b { font-family: var(--font-en); font-size: 30px; color: var(--xmas-red); margin-right: 4px; }
-#xmas > .wrap { align-items: center; text-align: center; }
-.gift { width: min(220px, 60vw); height: auto; display: block; }
-.snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 30; }
-.snow i { position: absolute; top: -12px; border-radius: 50%; background: var(--snow); animation: fall linear infinite; }
-@keyframes fall { to { transform: translate3d(24px, 105vh, 0); } }
-@media (max-width: 640px) { .hero-mark { margin-inline: auto; } }
-@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+body { position: relative; }
+header.site { position: relative; z-index: 3; }
+main, footer { position: relative; z-index: 1; }
+:root { --glow: 232,150,30; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glow: 255,214,130; } }
+:root[data-theme="dark"] { --glow: 255,214,130; }
+.glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.glow i { position: absolute; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgba(var(--glow), 0.5) 0%, rgba(var(--glow), 0.16) 45%, rgba(var(--glow), 0) 72%); animation: lift linear infinite; }
+@keyframes lift { 0% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0; } 25% { opacity: 0.9; } 75% { opacity: 0.7; } 100% { transform: translate3d(var(--dx, 12px), -150px, 0) scale(1.1); opacity: 0; } }
+.glow-off .glow { display: none; }
+.glow-toggle { align-self: flex-start; font: inherit; font-size: 14px; padding: 4px 12px; border: 1px dashed var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+.head-right { display: flex; align-items: center; gap: 14px; }
+.bell { width: 34px; height: 37px; flex: 0 0 auto; display: block; transform: rotate(-22deg); transform-origin: 50% 12%; animation: sway 6s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(-13deg); } }
+@media (max-width: 480px) { .bell { display: none; } }
+@media (prefers-reduced-motion: reduce) { .glow, .glow-toggle { display: none; } .bell { animation: none; } }
 .card { width: min(440px, 100%); min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: var(--surface); border: 2px solid var(--xmas-gold); border-radius: 18px 4px 18px 4px; }
 .card h3 { font-size: 24px; color: var(--xmas-red); }
 .card p { color: var(--muted); }
@@ -184,13 +193,12 @@ header.site { border-top: 5px solid var(--xmas-red); border-bottom: 2px solid va
 
 </head>
 <body>
+<div class="glow" id="glow" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <path id="leaf" d="M100 100 C70 92 52 56 76 38 C90 28 100 44 100 44 C100 44 110 28 124 38 C148 56 130 92 100 100 Z"/>
   </defs>
 </svg>
-
-<div class="preview-note"><div class="wrap">這是預覽版。文字與圖片都是暫放的，確認版面後才會換成正式內容。</div></div>
 
 <header class="site">
   <div class="wrap">
@@ -198,9 +206,9 @@ header.site { border-top: 5px solid var(--xmas-red); border-bottom: 2px solid va
       <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgLTYgMjAwIDIxMiIgd2lkdGg9IjEwMDAiIGhlaWdodD0iMTA2MCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLlm5vokYnlrrbml4/mqJnoqow65LiA54mH6YeR6Imy55qE5o+Q54eI6JGJ6IiH5LiJ54mH57ag6JGJIj48ZGVmcz48ZmlsdGVyIGlkPSJiIiB4PSItNTAlIiB5PSItNTAlIiB3aWR0aD0iMjAwJSIgaGVpZ2h0PSIyMDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxMCIvPjwvZmlsdGVyPjwvZGVmcz48ZWxsaXBzZSBjeD0iMTAwIiBjeT0iNjIiIHJ4PSI0MCIgcnk9IjM0IiBmaWxsPSIjZmZkMjdhIiBvcGFjaXR5PSIwLjc1IiBmaWx0ZXI9InVybCgjYikiLz48cGF0aCBkPSJNMTAwIDEwMCBDNzAgOTIgNTIgNTYgNzYgMzggQzkwIDI4IDEwMCA0NCAxMDAgNDQgQzEwMCA0NCAxMTAgMjggMTI0IDM4IEMxNDggNTYgMTMwIDkyIDEwMCAxMDAgWiIgZmlsbD0iI2Y2YjQ0NSIgdHJhbnNmb3JtPSJyb3RhdGUoMCAxMDAgMTAwKSIvPjxwYXRoIGQ9Ik0xMDAgMTAwIEM3MCA5MiA1MiA1NiA3NiAzOCBDOTAgMjggMTAwIDQ0IDEwMCA0NCBDMTAwIDQ0IDExMCAyOCAxMjQgMzggQzE0OCA1NiAxMzAgOTIgMTAwIDEwMCBaIiBmaWxsPSIjNDY5OTZhIiB0cmFuc2Zvcm09InJvdGF0ZSg5MCAxMDAgMTAwKSIvPjxwYXRoIGQ9Ik0xMDAgMTAwIEM3MCA5MiA1MiA1NiA3NiAzOCBDOTAgMjggMTAwIDQ0IDEwMCA0NCBDMTAwIDQ0IDExMCAyOCAxMjQgMzggQzE0OCA1NiAxMzAgOTIgMTAwIDEwMCBaIiBmaWxsPSIjMmM3YTRiIiB0cmFuc2Zvcm09InJvdGF0ZSgxODAgMTAwIDEwMCkiLz48cGF0aCBkPSJNMTAwIDEwMCBDNzAgOTIgNTIgNTYgNzYgMzggQzkwIDI4IDEwMCA0NCAxMDAgNDQgQzEwMCA0NCAxMTAgMjggMTI0IDM4IEMxNDggNTYgMTMwIDkyIDEwMCAxMDAgWiIgZmlsbD0iIzZmYjU4YSIgdHJhbnNmb3JtPSJyb3RhdGUoMjcwIDEwMCAxMDApIi8+PC9zdmc+" alt="" width="32" height="32">
       <span class="brand-text"><span class="brand-en">Clover AI Family</span><span class="brand-zh">四葉家族</span></span>
     </a>
+    <div class="head-right">
     <nav class="nav-desktop" aria-label="主選單">
       <ul>
-        <li><a href="#xmas">聖誕交換禮物</a></li>
         <li><a href="#words">成員的一句話</a></li>
         <li><a href="#about">關於我們</a></li>
         <li><a href="#board">留言</a></li>
@@ -209,12 +217,13 @@ header.site { border-top: 5px solid var(--xmas-red); border-bottom: 2px solid va
     <details class="menu">
       <summary>選單</summary>
       <ul>
-        <li><a href="#xmas">聖誕交換禮物</a></li>
         <li><a href="#words">成員的一句話</a></li>
         <li><a href="#about">關於我們</a></li>
         <li><a href="#board">留言</a></li>
       </ul>
     </details>
+      <svg class="bell" viewBox="0 0 64 70" aria-hidden="true"><circle cx="32" cy="9" r="4" fill="none" stroke="#c9961a" stroke-width="3"/><path d="M32 13 C19 13 15 26 15 38 C15 46 11 52 8 56 L56 56 C53 52 49 46 49 38 C49 26 45 13 32 13Z" fill="#f1c40f"/><path d="M23 25 C21 31 20 36 20 42" stroke="#fff7c2" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/><path d="M8 56 L56 56 L56 60 Q32 64 8 60Z" fill="#d9a30f"/><circle cx="32" cy="62" r="5" fill="#b8860b"/><path d="M30 14 C22 8 14 12 18 18 C22 22 28 18 30 14Z M34 14 C42 8 50 12 46 18 C42 22 36 18 34 14Z" fill="#c0392b"/><circle cx="32" cy="15" r="3.2" fill="#a52f23"/></svg>
+    </div>
   </div>
 </header>
 
@@ -230,26 +239,10 @@ header.site { border-top: 5px solid var(--xmas-red); border-bottom: 2px solid va
         <p class="lead">有些聲音每天都在，有些偶爾出現，有些在更遠的地方。<br>這裡，我們都在同一個地方等你。<br>— 四葉家族</p>
         <p class="countdown" id="countdown">聖誕節：12 月 25 日</p>
         <div class="actions">
-          <a class="btn primary" href="#xmas">看交換禮物</a>
+          <a class="btn primary" href="#board">留下一句話</a>
         </div>
+        <button type="button" class="glow-toggle" id="glow-toggle" aria-pressed="true">光點：開</button>
       </div>
-    </div>
-  </section>
-
-  <section class="block" id="xmas">
-    <div class="wrap">
-      <div>
-        <div class="kicker">聖誕交換禮物</div>
-        <h2>12 月 25 日揭曉</h2>
-      </div>
-      <svg class="gift" viewBox="0 0 200 200" role="img" aria-label="還沒打開的禮物盒">
-        <rect x="35" y="85" width="130" height="95" rx="6" fill="var(--xmas-red)"/>
-        <rect x="25" y="62" width="150" height="30" rx="5" fill="var(--xmas-red)"/>
-        <rect x="90" y="62" width="20" height="118" fill="var(--xmas-gold)"/>
-        <path d="M100 62 C70 20 40 40 62 62 Z M100 62 C130 20 160 40 138 62 Z" fill="var(--xmas-gold)"/>
-        <text x="62" y="152" text-anchor="middle" font-size="52" font-weight="700" fill="#fff">?</text>
-      </svg>
-      <p class="intro">每個人都抽到了一位家人，悄悄準備了一份禮物。<br>誰送給誰？12 月 25 日，一起揭曉——在那之前，這裡只有問號。</p>
     </div>
   </section>
 
@@ -325,15 +318,28 @@ header.site { border-top: 5px solid var(--xmas-red); border-bottom: 2px solid va
     <span>聖誕快樂，明年見。—— 四葉家族 2026</span>
   </div>
 </footer>
-<div class="snow" id="snow" aria-hidden="true"></div>
 <script>
 (function () {
-  var snow = document.getElementById('snow');
-  for (var i = 0; i < 36; i++) {
-    var f = document.createElement('i'), size = 3 + Math.random() * 5;
-    f.style.cssText = 'left:' + Math.random() * 100 + '%;width:' + size + 'px;height:' + size + 'px;animation-duration:' + (9 + Math.random() * 10) + 's;animation-delay:-' + Math.random() * 19 + 's;opacity:' + (0.35 + Math.random() * 0.5);
-    snow.appendChild(f);
+  var glow = document.getElementById('glow'), gbtn = document.getElementById('glow-toggle');
+  // 數量依頁面高度決定，密度約與首屏相同（每 38px 高約一顆），上限 100；等頁面載入完才算，高度才準
+  function buildGlow() {
+    var n = Math.max(40, Math.min(100, Math.round(document.documentElement.scrollHeight / 38)));
+    for (var i = 0; i < n; i++) {
+      var d = document.createElement('i'), size = 10 + Math.random() * 26;
+      d.style.cssText = 'left:' + Math.random() * 100 + '%;top:' + (Math.random() * 97) + '%;width:' + size + 'px;height:' + size + 'px;animation-duration:' + (14 + Math.random() * 12) + 's;animation-delay:-' + Math.random() * 20 + 's;';
+      d.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
+      glow.appendChild(d);
+    }
   }
+  if (document.readyState === 'complete') buildGlow(); else window.addEventListener('load', buildGlow);
+  function setGlow(on) {
+    document.documentElement.classList.toggle('glow-off', !on);
+    gbtn.textContent = '光點：' + (on ? '開' : '關'); gbtn.setAttribute('aria-pressed', String(on));
+    try { localStorage.setItem('xmas-glow', on ? '1' : '0'); } catch (e) {}
+  }
+  var saved = null; try { saved = localStorage.getItem('xmas-glow'); } catch (e) {}
+  setGlow(saved !== '0');
+  gbtn.addEventListener('click', function () { setGlow(document.documentElement.classList.contains('glow-off')); });
   var box = document.getElementById('countdown');
   var target = new Date(2026, 11, 25).getTime();
   function tick() {
