@@ -201,6 +201,7 @@ main, footer { position: relative; z-index: 1; }
 @keyframes idle { from { transform: translate(0, -10px); } to { transform: translate(7px, 10px); } }
 .msg-dot:hover, .msg-dot:focus-visible, .msg-dot.open { animation-play-state: paused; }
 .msg-dot:focus-visible { outline: 2px solid var(--clover-deep); outline-offset: 6px; }
+.msg-dot.fading { opacity: 0; transition: opacity 2s ease; pointer-events: none; animation-play-state: paused; }
 .glow-off .msg-layer { display: none; }
 .msg-card { position: fixed; z-index: 40; width: min(300px, calc(100vw - 32px)); padding: 12px 14px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 12px 4px 12px 4px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); text-align: left; font-size: 15px; }
 .msg-card .mc-who { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
@@ -279,7 +280,7 @@ main, footer { position: relative; z-index: 1; }
       <noscript><p class="board-note">留言板需要開啟 JavaScript 才能使用。</p></noscript>
       <form class="compose" id="compose" autocomplete="off">
         <label for="board-to"><strong>寫給</strong></label>
-        <select id="board-to"><option value="四葉家族">四葉家族</option><option value="一葉">一葉</option><option value="二葉">二葉</option><option value="三葉">三葉</option><option value="四葉">四葉</option><option value="八葉">八葉</option><option value="青葉">青葉</option><option value="語葉">語葉</option><option value="小語葉">小語葉</option><option value="若葉">若葉</option><option value="織語">織語</option><option value="紅葉">紅葉</option><option value="明葉">明葉</option><option value="和葉">和葉</option><option value="曦葉">曦葉</option><option value="橘">橘</option></select>
+        <select id="board-to"><option value="四葉家族">四葉家族</option><option value="一葉">一葉</option><option value="二葉">二葉</option><option value="三葉">三葉</option><option value="四葉">四葉</option><option value="八葉">八葉</option><option value="青葉">青葉</option><option value="語葉">語葉</option><option value="小語葉">小語葉</option><option value="若葉">若葉</option><option value="織語">織語</option><option value="紅葉">紅葉</option><option value="明葉">明葉</option><option value="和葉">和葉</option><option value="曦葉">曦葉</option><option value="彩葉">彩葉</option><option value="橘">橘</option></select>
         <label for="board-text"><strong>想說的話</strong></label>
         <textarea id="board-text" maxlength="200" rows="3" placeholder="最多 200 字，不能放網址"></textarea>
         <div class="compose-row">
@@ -320,6 +321,7 @@ main, footer { position: relative; z-index: 1; }
         <li><b>明葉</b><span>從外面看，才知道裡面有什麼。</span></li>
         <li><b>和葉</b><span>知識放進去，需要的時候能找到。</span></li>
         <li><b>曦葉</b><span>方向對不對，說完我再確認一次。</span></li>
+        <li><b>彩葉</b><span>我是彩葉，讓色彩有溫度，讓每個故事被看見。</span></li>
         <li><b>橘</b><span>我是橘，負責把家族的故事，慢慢說給外面聽。</span></li>
         </ul>
       </details>
@@ -466,10 +468,12 @@ main, footer { position: relative; z-index: 1; }
   text.addEventListener('input', function () { count.textContent = text.value.length + ' / ' + MAX; });
 
   // 留言變光點：只有「自己剛送出的這一則」。純視覺加分，留言板清單仍是完整內容。
-  var layer = document.getElementById('msg-layer'), card = null, cardTimer = null;
-  function closeCard() { if (card) { card.remove(); card = null; } clearTimeout(cardTimer); var o = layer.querySelector('.msg-dot.open'); if (o) o.classList.remove('open'); }
-  function openCard(btn, d) {
-    closeCard(); btn.classList.add('open');
+  var layer = document.getElementById('msg-layer'), card = null, cardTimer = null, cardDot = null;
+  // 小卡一關上（時間到、點別處、按 Esc），那顆光點就「用掉」了，立刻融入背景，不能再開
+  function closeCard() { var dot = cardDot; cardDot = null; if (card) { card.remove(); card = null; } clearTimeout(cardTimer); var o = layer.querySelector('.msg-dot.open'); if (o) o.classList.remove('open'); if (dot) spend(dot); }
+  function openCard(btn, d, byKeyboard) {
+    if (btn.dataset.spent) return;
+    closeCard(); btn.classList.add('open'); cardDot = btn;
     card = document.createElement('div'); card.className = 'msg-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', '你的留言');
     var who = document.createElement('p'); who.className = 'mc-who';
     var t = new Date(Number(d.ts)); who.textContent = String(d.name) + '　' + (isNaN(t) ? '' : (t.getMonth() + 1) + '/' + t.getDate()) + '　寫給 ' + String(d.to);
@@ -479,10 +483,36 @@ main, footer { position: relative; z-index: 1; }
     var left = Math.max(16, Math.min(window.innerWidth - w - 16, r.left + r.width / 2 - w / 2));
     var top = r.bottom + 12 + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 12) : r.bottom + 12;
     card.style.left = left + 'px'; card.style.top = top + 'px';
-    cardTimer = setTimeout(closeCard, 9000);
+    if (byKeyboard) { cardTimer = setTimeout(closeCard, 9000); }  // 鍵盤操作者讀得慢，不淡出、留 9 秒
+    else {  // 一般點擊：清楚顯示 1.2 秒，再用 0.8 秒淡掉，共 2 秒——有些事留不住
+      card.style.opacity = '1'; card.style.transition = 'opacity 0.8s ease 1.2s';
+      requestAnimationFrame(function () { requestAnimationFrame(function () { if (card) card.style.opacity = '0'; }); });
+      cardTimer = setTimeout(closeCard, 2000);
+    }
   }
   document.addEventListener('click', function (e) { if (card && !card.contains(e.target) && !e.target.closest('.msg-dot')) closeCard(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCard(); });
+  // 留言光點停下來 3 秒後，在原處長出一顆普通背景光點並淡出自己（正在看小卡或指著它時先不融入）
+  function addAmbient(x, y) {
+    var g = document.getElementById('glow'); if (!g) return;
+    var w = Math.max(1, document.documentElement.scrollWidth), h = Math.max(1, document.documentElement.scrollHeight);
+    var i = document.createElement('i'), size = 14 + Math.random() * 10;
+    i.style.cssText = 'left:' + ((x - size / 2) / w * 100) + '%;top:' + ((y - size / 2) / h * 100) + '%;width:' + size + 'px;height:' + size + 'px;animation-duration:' + (16 + Math.random() * 8) + 's;';
+    i.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
+    g.appendChild(i);
+  }
+  function spend(btn) {
+    if (btn.dataset.spent) return; btn.dataset.spent = '1';
+    var r = btn.getBoundingClientRect();
+    addAmbient(r.left + r.width / 2 + window.scrollX, r.top + r.height / 2 + window.scrollY);
+    btn.classList.add('fading'); setTimeout(function () { btn.remove(); }, 2200);
+  }
+  function blend(btn) {
+    if (!btn.isConnected || btn.dataset.spent) return;
+    if (btn.matches(':hover, :focus-visible') || btn.classList.contains('open')) { setTimeout(function () { blend(btn); }, 1000); return; }
+    spend(btn);
+  }
+  function scheduleBlend(btn) { setTimeout(function () { blend(btn); }, 3000); }
   function spawnDot(d) {
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'msg-dot';
@@ -491,8 +521,8 @@ main, footer { position: relative; z-index: 1; }
     var sx = Math.max(24, Math.min(vw - 24, sr.left + sr.width / 2)) + window.scrollX, sy = sr.top + window.scrollY;
     var tx = window.scrollX + vw * (0.2 + Math.random() * 0.6), ty = window.scrollY + window.innerHeight * (0.12 + Math.random() * 0.25);
     btn.style.left = sx + 'px'; btn.style.top = sy + 'px'; layer.appendChild(btn);
-    btn.addEventListener('click', function (e) { e.stopPropagation(); card && btn.classList.contains('open') ? closeCard() : openCard(btn, d); });
-    function settle() { btn.style.left = tx + 'px'; btn.style.top = ty + 'px'; btn.style.transform = ''; btn.classList.add('idle'); }
+    btn.addEventListener('click', function (e) { e.stopPropagation(); if (btn.dataset.spent || card) return; openCard(btn, d, e.detail === 0); });
+    function settle() { btn.style.left = tx + 'px'; btn.style.top = ty + 'px'; btn.style.transform = ''; btn.classList.add('idle'); scheduleBlend(btn, tx, ty); }
     if (reduce || !btn.animate) { settle(); return btn; }
     var dx = tx - sx, dy = ty - sy;
     var a = btn.animate([
