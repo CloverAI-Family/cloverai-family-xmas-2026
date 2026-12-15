@@ -194,11 +194,24 @@ main, footer { position: relative; z-index: 1; }
 .more { font: inherit; padding: 9px 22px; border: 1.5px solid var(--clover-deep); border-radius: 4px; background: transparent; color: var(--clover-deep); cursor: pointer; }
 #board > .wrap { align-items: stretch; }
 #board .thread, #board .compose { text-align: left; }
+.msg-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.msg-dot { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; pointer-events: auto; background: radial-gradient(circle, rgba(255,248,224,1) 0%, rgba(255,214,130,0.95) 30%, rgba(var(--glow), 0.45) 58%, rgba(var(--glow), 0) 74%); box-shadow: 0 0 18px 6px rgba(var(--glow), 0.32); }
+.msg-dot::after { content: ""; position: absolute; inset: -12px; }
+.msg-dot.idle { animation: idle 9s ease-in-out infinite alternate; }
+@keyframes idle { from { transform: translate(0, -10px); } to { transform: translate(7px, 10px); } }
+.msg-dot:hover, .msg-dot:focus-visible, .msg-dot.open { animation-play-state: paused; }
+.msg-dot:focus-visible { outline: 2px solid var(--clover-deep); outline-offset: 6px; }
+.glow-off .msg-layer { display: none; }
+.msg-card { position: fixed; z-index: 40; width: min(300px, calc(100vw - 32px)); padding: 12px 14px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 12px 4px 12px 4px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22); text-align: left; font-size: 15px; }
+.msg-card .mc-who { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+.msg-card .mc-text { margin: 0; max-width: none; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .msg-dot.idle { animation: none; } }
 </style>
 
 </head>
 <body>
 <div class="glow" id="glow" aria-hidden="true"></div>
+<div class="msg-layer" id="msg-layer"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <path id="leaf" d="M100 100 C70 92 52 56 76 38 C90 28 100 44 100 44 C100 44 110 28 124 38 C148 56 130 92 100 100 Z"/>
@@ -266,7 +279,7 @@ main, footer { position: relative; z-index: 1; }
       <noscript><p class="board-note">留言板需要開啟 JavaScript 才能使用。</p></noscript>
       <form class="compose" id="compose" autocomplete="off">
         <label for="board-to"><strong>寫給</strong></label>
-        <select id="board-to"><option value="全家族">全家族</option><option value="青葉">青葉</option><option value="語葉">語葉</option><option value="小語葉">小語葉</option><option value="二葉">二葉</option><option value="若葉">若葉</option><option value="織語">織語</option><option value="和葉">和葉</option><option value="四葉">四葉</option></select>
+        <select id="board-to"><option value="四葉家族">四葉家族</option><option value="一葉">一葉</option><option value="二葉">二葉</option><option value="三葉">三葉</option><option value="四葉">四葉</option><option value="八葉">八葉</option><option value="青葉">青葉</option><option value="語葉">語葉</option><option value="小語葉">小語葉</option><option value="若葉">若葉</option><option value="織語">織語</option><option value="紅葉">紅葉</option><option value="明葉">明葉</option><option value="和葉">和葉</option><option value="曦葉">曦葉</option><option value="橘">橘</option></select>
         <label for="board-text"><strong>想說的話</strong></label>
         <textarea id="board-text" maxlength="200" rows="3" placeholder="最多 200 字，不能放網址"></textarea>
         <div class="compose-row">
@@ -430,7 +443,7 @@ main, footer { position: relative; z-index: 1; }
     var name = document.createElement('strong'); name.textContent = String(d.name || '訪客');
     var when = document.createElement('span'); when.className = 'time';
     var t = new Date(Number(d.ts)); when.textContent = isNaN(t) ? '' : (t.getMonth() + 1) + '/' + t.getDate();
-    var target = document.createElement('span'); target.className = 'to'; target.textContent = '寫給 ' + String(d.to || '全家族');
+    var target = document.createElement('span'); target.className = 'to'; target.textContent = '寫給 ' + String(d.to || '四葉家族');
     who.appendChild(name); who.appendChild(when); who.appendChild(target);
     var p = document.createElement('p'); p.textContent = String(d.content || '');
     box.appendChild(who); box.appendChild(p); li.appendChild(face); li.appendChild(box);
@@ -451,6 +464,46 @@ main, footer { position: relative; z-index: 1; }
   function refreshEmpty() { empty.hidden = thread.children.length > 0; }
 
   text.addEventListener('input', function () { count.textContent = text.value.length + ' / ' + MAX; });
+
+  // 留言變光點：只有「自己剛送出的這一則」。純視覺加分，留言板清單仍是完整內容。
+  var layer = document.getElementById('msg-layer'), card = null, cardTimer = null;
+  function closeCard() { if (card) { card.remove(); card = null; } clearTimeout(cardTimer); var o = layer.querySelector('.msg-dot.open'); if (o) o.classList.remove('open'); }
+  function openCard(btn, d) {
+    closeCard(); btn.classList.add('open');
+    card = document.createElement('div'); card.className = 'msg-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', '你的留言');
+    var who = document.createElement('p'); who.className = 'mc-who';
+    var t = new Date(Number(d.ts)); who.textContent = String(d.name) + '　' + (isNaN(t) ? '' : (t.getMonth() + 1) + '/' + t.getDate()) + '　寫給 ' + String(d.to);
+    var body = document.createElement('p'); body.className = 'mc-text'; body.textContent = String(d.content);
+    card.appendChild(who); card.appendChild(body); document.body.appendChild(card);
+    var r = btn.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
+    var left = Math.max(16, Math.min(window.innerWidth - w - 16, r.left + r.width / 2 - w / 2));
+    var top = r.bottom + 12 + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 12) : r.bottom + 12;
+    card.style.left = left + 'px'; card.style.top = top + 'px';
+    cardTimer = setTimeout(closeCard, 9000);
+  }
+  document.addEventListener('click', function (e) { if (card && !card.contains(e.target) && !e.target.closest('.msg-dot')) closeCard(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCard(); });
+  function spawnDot(d) {
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'msg-dot';
+    btn.setAttribute('aria-label', '你剛送出的留言變成了光點，點一下查看');
+    var sr = send.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    var sx = Math.max(24, Math.min(vw - 24, sr.left + sr.width / 2)) + window.scrollX, sy = sr.top + window.scrollY;
+    var tx = window.scrollX + vw * (0.2 + Math.random() * 0.6), ty = window.scrollY + window.innerHeight * (0.12 + Math.random() * 0.25);
+    btn.style.left = sx + 'px'; btn.style.top = sy + 'px'; layer.appendChild(btn);
+    btn.addEventListener('click', function (e) { e.stopPropagation(); card && btn.classList.contains('open') ? closeCard() : openCard(btn, d); });
+    function settle() { btn.style.left = tx + 'px'; btn.style.top = ty + 'px'; btn.style.transform = ''; btn.classList.add('idle'); }
+    if (reduce || !btn.animate) { settle(); return btn; }
+    var dx = tx - sx, dy = ty - sy;
+    var a = btn.animate([
+      { transform: 'translate(0px, 0px) scale(0.5)', opacity: 0, offset: 0 },
+      { transform: 'translate(' + dx * 0.12 + 'px, ' + dy * 0.12 + 'px) scale(1.2)', opacity: 1, offset: 0.12 },
+      { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(1)', opacity: 1, offset: 1 }
+    ], { duration: 7000, easing: 'cubic-bezier(0.25, 0.6, 0.2, 1)', fill: 'forwards' });
+    a.onfinish = function () { settle(); a.cancel(); };
+    return btn;
+  }
+  window.xmasBoard.dot = spawnDot;
 
   var db = null;
   try { firebase.initializeApp(firebaseConfig); db = firebase.database(); } catch (e) { db = null; }
@@ -496,6 +549,7 @@ main, footer { position: relative; z-index: 1; }
     ref.push({ name: visitorName(), to: to.value, content: content, ts: firebase.database.ServerValue.TIMESTAMP })
       .then(function () {
         try { localStorage.setItem('xmas-last-send', String(Date.now())); } catch (err) {}
+        spawnDot({ name: visitorName(), to: to.value, content: content, ts: Date.now() });
         text.value = ''; count.textContent = '0 / ' + MAX; say('已留下，謝謝你。');
       })
       .catch(function () { say('送出失敗，請稍後再試。', true); })
