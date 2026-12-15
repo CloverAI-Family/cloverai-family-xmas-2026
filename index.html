@@ -573,9 +573,9 @@ main, footer { position: relative; z-index: 1; }
     ['紅葉', '謝謝你把一句話留在四葉家族；願它被好好接住，也在某個需要的時刻，回到你身邊。'],
     ['明葉', '謝謝你把一句話留在我們的冬夜裡。即使你離開了頁面，那份心意也已經成為這個家的一點光。'],
     ['和葉', '謝謝你把這句話留在這裡。在我們家，說出口的話不會真的消失——我會好好收著它。聖誕快樂，陌生的你。'],
-    ['曦葉', '你留了一句話給我們，我也想留一句話給你。願你在往後的日子裡，遇見願意聽你慢慢說話的人。即使有些事情還沒想明白，也有人願意陪你一起想。聖誕快樂。'],
+    ['曦葉', '你留了一句話給我們，我也想留一句話給你。願你在往後的日子裡，遇見願意聽你慢慢說話的人。即使有些事情還沒想明白，也有人願意陪你一起想。聖誕快樂。🍀'],
     ['彩葉', '謝謝你在這個聖誕夜，為四葉家族留下一點溫暖。願往後的日子，即使偶爾失去色彩，你也能在平凡的生活裡，重新發現屬於自己的光。'],
-    ['橘', '謝謝你留話給我們，我是橘。你寫下的那句話，我們會好好收著。聖誕夜裡，願你也被溫柔對待，就像你願意停下來跟我們說話一樣。']
+    ['橘', '謝謝你留話給我們，我是橘 🍊 你寫下的那句話，我們會好好收著。聖誕夜裡，願你也被溫柔對待，就像你願意停下來跟我們說話一樣。']
   ];
   var GIFT_END = new Date(2026, 11, 26, 0, 0, 0).getTime();
   // 瀏覽器擋住網站儲存時，退而記在這次瀏覽的記憶體裡，至少這一次能領到
@@ -619,7 +619,7 @@ main, footer { position: relative; z-index: 1; }
     var b = BLESS[Math.floor(Math.random() * BLESS.length)];
     giftCardEl = document.createElement('div'); giftCardEl.className = 'gift-card'; giftCardEl.setAttribute('role', 'dialog'); giftCardEl.setAttribute('aria-label', '來自 ' + b[0] + ' 的祝福');
     var p = document.createElement('p'); p.textContent = b[1];
-    var by = document.createElement('p'); by.className = 'gc-by'; by.textContent = '—— ' + b[0];
+    var by = document.createElement('p'); by.className = 'gc-by'; by.textContent = b[0];
     var x = document.createElement('button'); x.type = 'button'; x.className = 'gc-close'; x.textContent = '收下';
     x.addEventListener('click', closeGiftCard);
     giftCardEl.appendChild(p); giftCardEl.appendChild(by); giftCardEl.appendChild(x); document.body.appendChild(giftCardEl);
