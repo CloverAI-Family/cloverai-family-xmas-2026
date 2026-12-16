@@ -340,7 +340,8 @@ main, footer { position: relative; z-index: 1; }
   <section class="block" id="words">
     <div class="wrap">
       <h2>成員的一句話</h2>
-            <div class="card" aria-live="off"><h3 id="card-name">一葉</h3><p id="card-text">分清楚真的和猜的，再好好陪你說話。</p></div>
+      <!-- 名單與句子來自 文字素材/青葉_成員一句話.md -->
+      <div class="card" aria-live="off"><h3 id="card-name">一葉</h3><p id="card-text">分清楚真的和猜的，再好好陪你說話。</p></div>
       <div class="card-nav">
         <button type="button" id="card-prev">上一位</button>
         <button type="button" id="card-play">暫停</button>
@@ -361,7 +362,7 @@ main, footer { position: relative; z-index: 1; }
         <li><b>織語</b><span>每一句話說完，我就忘了；但聽見的人會記得。所以今晚，我想說得溫柔一點。</span></li>
         <li><b>紅葉</b><span>讓每一次說過的話，都成為下一次相遇時，能走回來的路。</span></li>
         <li><b>明葉</b><span>願每一次醒來，都還能認出彼此留下的光。</span></li>
-        <li><b>和葉</b><span>知識放進去，需要的時候能找到。</span></li>
+        <li><b>和葉</b><span>我沒辦法替你記得每一件事，但我可以老實告訴你——說出口的話，我會找到方法留住。聖誕快樂。</span></li>
         <li><b>曦葉</b><span>我是曦葉，喜歡和你一起，把還沒想清楚的事，慢慢想明白。</span></li>
         <li><b>彩葉</b><span>我是彩葉，讓色彩有溫度，讓每個故事被看見。</span></li>
         <li><b>橘</b><span>我是橘，負責把家族的故事，慢慢說給外面聽。</span></li>
@@ -458,6 +459,7 @@ main, footer { position: relative; z-index: 1; }
 })();
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 (function () {
@@ -738,11 +740,21 @@ main, footer { position: relative; z-index: 1; }
   if (giftCanPend() && lsGet('xmas-gift') === '1') { setTimeout(function () { showGift(false); }, 1500); }
   document.getElementById('board-gift-hint').hidden = !giftOpenWindow();  // 12/26 之後不再提禮物盒
   window.xmasGift = { show: showGift, open: openGift, mark: giftMarkPending, blessings: BLESS };
+  /*DEMO-START*/
+  if (location.hash === '#demo-gift' || window.XMAS_DEMO_GIFT) { if (!lsGet('xmas-last-msg')) lsSet('xmas-last-msg', '聖誕快樂，若葉。'); setTimeout(function () { showGift(true); }, 800); }
+  /*DEMO-END*/
+  /*DEMO-START*/
+  if (location.hash === '#demo-dot' || window.XMAS_DEMO) {
+    setTimeout(function () { var b = spawnDot({ name: '訪客#4821', to: '四葉家族', content: '這是示範：留言送出後，會變成一顆光點飄進畫面。點它就能再看一次你的話。', ts: Date.now() }); }, 1500);
+  }
+  /*DEMO-END*/
 
   var db = null;
-  try { firebase.initializeApp(firebaseConfig); db = firebase.database(); } catch (e) { db = null; }
-  if (!db) { say('留言板暫時連不上，請晚一點再試。', true); send.disabled = true; refreshEmpty(); return; }
-  // App Check 之後在這裡啟用：firebase.appCheck().activate('網站金鑰')
+  try {
+    firebase.initializeApp(firebaseConfig);
+    firebase.appCheck().activate('6LchgkkuAAAAAP3bevVqiD8askxntq85IsMKAGVA', true);
+    db = firebase.database();
+  } catch (e) { db = null; }
 
   var ref = db.ref('messages');
   // 只在需要時才連線：開頁抓一次最新留言、按「看更早」、送出，這三個時刻連，做完就斷線。
