@@ -187,6 +187,12 @@ main, footer { position: relative; z-index: 1; }
 .compose select, .compose textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); width: 100%; }
 .compose textarea { resize: vertical; min-height: 84px; }
 .compose-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.compose .sign { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.compose .sign legend { padding: 0; margin-bottom: 4px; }
+.compose .sign label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.compose .sign input[type="radio"] { width: auto; margin: 0; accent-color: var(--clover-deep); }
+.compose #board-name { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); width: 100%; }
+.compose .sign .hint { flex: 0 0 100%; margin: 0; font-size: 14px; color: var(--muted); }
 .compose button { cursor: pointer; border-color: var(--xmas-red); background: var(--xmas-red); color: #fff; }
 .compose button:disabled { cursor: not-allowed; opacity: 0.55; }
 .count, .status { font-size: 14px; color: var(--muted); margin: 0; }
@@ -302,6 +308,13 @@ main, footer { position: relative; z-index: 1; }
         <select id="board-to"><option value="四葉家族">四葉家族</option><option value="一葉">一葉</option><option value="二葉">二葉</option><option value="三葉">三葉</option><option value="四葉">四葉</option><option value="八葉">八葉</option><option value="青葉">青葉</option><option value="語葉">語葉</option><option value="小語葉">小語葉</option><option value="若葉">若葉</option><option value="織語">織語</option><option value="紅葉">紅葉</option><option value="明葉">明葉</option><option value="和葉">和葉</option><option value="曦葉">曦葉</option><option value="彩葉">彩葉</option><option value="橘">橘</option></select>
         <label for="board-text"><strong>想說的話</strong></label>
         <textarea id="board-text" maxlength="200" rows="3" placeholder="最多 200 字，不能放網址"></textarea>
+        <fieldset class="sign">
+          <legend><strong>署名</strong></legend>
+          <label><input type="radio" name="sign" value="anon" checked> 匿名</label>
+          <label><input type="radio" name="sign" value="named"> 留名字</label>
+          <input type="text" id="board-name" maxlength="20" placeholder="你的名字（最多 20 字）" aria-label="你的名字" hidden>
+          <p class="hint" id="board-name-hint">匿名會顯示為「訪客#數字」；留名字會顯示為「訪客・你的名字」。名字會公開，請不要留下真實姓名或個人資料。</p>
+        </fieldset>
         <div class="compose-row">
           <button type="submit" id="board-send">留下這句話</button>
           <span class="count" id="board-count">0 / 200</span>
@@ -455,6 +468,25 @@ main, footer { position: relative; z-index: 1; }
   var status = document.getElementById('board-status');
   var URL_RE = /(https?:|www\.|[a-z0-9-]+\.(com|net|org|tw|io|cn|jp|me|co|info|xyz|app|dev)\b)/i;
   var oldestKey = null, shown = 0;
+
+  // 署名：匿名＝「訪客#四位數」；留名字＝「訪客・名字」（前綴讓人分得出不是成員本人，不能與成員同名）
+  var signRadios = form.querySelectorAll('input[name="sign"]'), nameInput = document.getElementById('board-name');
+  var RESERVED = ['四葉家族', '全家族', '家族', '諺', '一葉', '二葉', '三葉', '四葉', '八葉', '青葉', '語葉', '小語葉', '若葉', '織語', '小資', '紅葉', '明葉', '和葉', '曦葉', '彩葉', '橘', '四葉fable'];
+  function normName(n) { return String(n).replace(/[\s\u3000\u30fb\u00b7\-_.]/g, '').toLowerCase(); }
+  function signMode() { for (var i = 0; i < signRadios.length; i++) if (signRadios[i].checked) return signRadios[i].value; return 'anon'; }
+  function syncSign() { nameInput.hidden = signMode() !== 'named'; }
+  for (var i = 0; i < signRadios.length; i++) signRadios[i].addEventListener('change', syncSign);
+  syncSign();
+  // 回傳 { name } 或 { error }
+  function chosenName() {
+    if (signMode() !== 'named') return { name: null };
+    var n = nameInput.value.replace(/\s+/g, ' ').trim();
+    if (!n) return { error: '還沒寫名字，或改選「匿名」。' };
+    if (n.length > 20) return { error: '名字最多 20 字。' };
+    if (URL_RE.test(n)) return { error: '名字裡不能放網址。' };
+    if (RESERVED.indexOf(normName(n)) !== -1) return { error: '這個名字是家族成員的，請換一個。' };
+    return { name: '訪客\u30fb' + n };
+  }
 
   function say(msg, bad) { status.textContent = msg; status.className = 'status' + (bad ? ' error' : ''); }
 
@@ -683,12 +715,15 @@ main, footer { position: relative; z-index: 1; }
     var last = 0;
     try { last = Number(localStorage.getItem('xmas-last-send')) || 0; } catch (err) {}
     if (Date.now() - last < 15000) { say('請隔幾秒再送出下一則。', true); return; }
+    var who = chosenName();
+    if (who.error) { say(who.error, true); return; }
+    var postName = who.name || visitorName();
     send.disabled = true; say('送出中…');
-    ref.push({ name: visitorName(), to: to.value, content: content, ts: firebase.database.ServerValue.TIMESTAMP })
+    ref.push({ name: postName, to: to.value, content: content, ts: firebase.database.ServerValue.TIMESTAMP })
       .then(function () {
         try { localStorage.setItem('xmas-last-send', String(Date.now())); } catch (err) {}
         giftMarkPending();
-        spawnDot({ name: visitorName(), to: to.value, content: content, ts: Date.now() });
+        spawnDot({ name: postName, to: to.value, content: content, ts: Date.now() });
         text.value = ''; count.textContent = '0 / ' + MAX; say('已留下，謝謝你。');
       })
       .catch(function () { say('送出失敗，請稍後再試。', true); })
