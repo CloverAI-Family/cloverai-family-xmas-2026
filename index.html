@@ -738,19 +738,29 @@ main, footer { position: relative; z-index: 1; }
   // App Check 之後在這裡啟用：firebase.appCheck().activate('網站金鑰')
 
   var ref = db.ref('messages');
-  var firstLoad = true;
-  ref.orderByKey().limitToLast(PAGE).on('child_added', function (snap) {
-    var li = renderMsg(snap.key, snap.val() || {});
-    thread.insertBefore(li, thread.firstChild);
-    if (oldestKey === null || snap.key < oldestKey) oldestKey = snap.key;
-    shown++; refreshEmpty();
+  // 只在需要時才連線：開頁抓一次最新留言、按「看更早」、送出，這三個時刻連，做完就斷線。
+  // 這樣開著網頁的人不會一直佔用資料庫的同時連線數（免費方案上限 100）。代價：別人的新留言要重新整理才看得到。
+  var pendingOps = 0;
+  function useConn() { if (pendingOps++ === 0) { try { db.goOnline(); } catch (e) {} } }
+  function doneConn() {
+    pendingOps = Math.max(0, pendingOps - 1);
+    if (pendingOps === 0) setTimeout(function () { if (pendingOps === 0) { try { db.goOffline(); } catch (e) {} } }, 800);
+  }
+
+  useConn();
+  ref.orderByKey().limitToLast(PAGE).once('value', function (snap) {
+    snap.forEach(function (c) {
+      thread.insertBefore(renderMsg(c.key, c.val() || {}), thread.firstChild);
+      if (oldestKey === null || c.key < oldestKey) oldestKey = c.key;
+      shown++;
+    });
     if (shown >= PAGE) more.hidden = false;
-  }, function () { say('留言板暫時連不上，請晚一點再試。', true); refreshEmpty(); });
-  ref.orderByKey().limitToLast(1).once('value', function () { firstLoad = false; refreshEmpty(); }, function () { refreshEmpty(); });
+    refreshEmpty(); doneConn();
+  }, function () { say('留言板暫時連不上，請晚一點再試。', true); refreshEmpty(); doneConn(); });
 
   more.addEventListener('click', function () {
     if (!oldestKey) return;
-    more.disabled = true;
+    more.disabled = true; useConn();
     ref.orderByKey().endAt(oldestKey).limitToLast(PAGE + 1).once('value', function (snap) {
       var items = [];
       snap.forEach(function (c) { if (c.key !== oldestKey) items.push(c); });
@@ -759,8 +769,8 @@ main, footer { position: relative; z-index: 1; }
         if (c.key < oldestKey) oldestKey = c.key;
       });
       if (items.length < PAGE) more.hidden = true;
-      more.disabled = false;
-    }, function () { more.disabled = false; say('讀取失敗，請稍後再試。', true); });
+      more.disabled = false; doneConn();
+    }, function () { more.disabled = false; say('讀取失敗，請稍後再試。', true); doneConn(); });
   });
 
   form.addEventListener('submit', function (e) {
@@ -775,17 +785,20 @@ main, footer { position: relative; z-index: 1; }
     var who = chosenName();
     if (who.error) { say(who.error, true); return; }
     var postName = who.name || visitorName();
-    send.disabled = true; say('送出中…');
-    ref.push({ name: postName, to: TO, content: content, ts: firebase.database.ServerValue.TIMESTAMP })
-      .then(function () {
+    send.disabled = true; say('送出中…'); useConn();
+    var slowTimer = setTimeout(function () { say('網路好像不太穩，請先等一下，不要重複送出。'); }, 15000);
+    var pr = ref.push({ name: postName, to: TO, content: content, ts: firebase.database.ServerValue.TIMESTAMP });
+    pr.then(function () {
         try { localStorage.setItem('xmas-last-send', String(Date.now())); } catch (err) {}
         giftMarkPending(); lsSet('xmas-last-msg', content);
+        // 已斷線、不再即時收新留言，所以自己這一則由這裡放到最上面
+        thread.insertBefore(renderMsg(pr.key, { name: postName, to: TO, content: content, ts: Date.now() }), thread.firstChild); refreshEmpty();
         spawnDot({ name: postName, to: TO, content: content, ts: Date.now() });
         text.value = ''; count.textContent = '0 / ' + MAX;
         say('已留下，謝謝你。');
       })
       .catch(function () { say('送出失敗，請稍後再試。', true); })
-      .then(function () { send.disabled = false; });
+      .then(function () { clearTimeout(slowTimer); send.disabled = false; doneConn(); });
   });
 })();
 </script>
