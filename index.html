@@ -500,6 +500,13 @@ main, footer { position: relative; z-index: 1; }
 
   function say(msg, bad) { status.textContent = msg; status.className = 'status' + (bad ? ' error' : ''); }
 
+  // 時間用訪客裝置的時區，顯示「月/日 時:分」
+  function fmtTime(ts) {
+    var t = new Date(Number(ts)); if (isNaN(t)) return '';
+    function z(n) { return (n < 10 ? '0' : '') + n; }
+    return (t.getMonth() + 1) + '/' + t.getDate() + ' ' + z(t.getHours()) + ':' + z(t.getMinutes());
+  }
+
   // 全部用 textContent，不用 innerHTML
   function renderMsg(key, d) {
     var li = document.createElement('li'); li.className = 'msg'; li.dataset.key = key;
@@ -507,7 +514,7 @@ main, footer { position: relative; z-index: 1; }
     var box = document.createElement('div'), who = document.createElement('div'); who.className = 'who';
     var name = document.createElement('strong'); name.textContent = String(d.name || '訪客');
     var when = document.createElement('span'); when.className = 'time';
-    var t = new Date(Number(d.ts)); when.textContent = isNaN(t) ? '' : (t.getMonth() + 1) + '/' + t.getDate();
+    when.textContent = fmtTime(d.ts);
     who.appendChild(name); who.appendChild(when);
     if (d.to && d.to !== '四葉家族') { var target = document.createElement('span'); target.className = 'to'; target.textContent = '寫給 ' + String(d.to); who.appendChild(target); }
     var p = document.createElement('p'); p.textContent = String(d.content || '');
@@ -539,7 +546,7 @@ main, footer { position: relative; z-index: 1; }
     closeCard(); btn.classList.add('open'); cardDot = btn;
     card = document.createElement('div'); card.className = 'msg-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', '你的留言');
     var who = document.createElement('p'); who.className = 'mc-who';
-    var t = new Date(Number(d.ts)); who.textContent = String(d.name) + '　' + (isNaN(t) ? '' : (t.getMonth() + 1) + '/' + t.getDate()) + (d.to && d.to !== '四葉家族' ? '　寫給 ' + String(d.to) : '');
+    who.textContent = String(d.name) + '　' + fmtTime(d.ts) + (d.to && d.to !== '四葉家族' ? '　寫給 ' + String(d.to) : '');
     var body = document.createElement('p'); body.className = 'mc-text'; body.textContent = String(d.content);
     card.appendChild(who); card.appendChild(body); document.body.appendChild(card);
     var r = btn.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
