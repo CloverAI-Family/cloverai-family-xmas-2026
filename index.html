@@ -195,7 +195,7 @@ main, footer { position: relative; z-index: 1; }
 .compose .sign .hint { flex: 0 0 100%; margin: 0; font-size: 14px; color: var(--muted); }
 .compose button { cursor: pointer; border-color: var(--xmas-red); background: var(--xmas-red); color: #fff; }
 .compose button:disabled { cursor: not-allowed; opacity: 0.55; }
-.count, .status { font-size: 14px; color: var(--muted); margin: 0; }
+.count, .status, .compose .hint { font-size: 14px; color: var(--muted); margin: 0; }
 .status.error { color: var(--xmas-red); }
 .msg .to { color: var(--muted); font-size: 14px; }
 .more { font: inherit; padding: 9px 22px; border: 1.5px solid var(--clover-deep); border-radius: 4px; background: transparent; color: var(--clover-deep); cursor: pointer; }
@@ -229,6 +229,11 @@ main, footer { position: relative; z-index: 1; }
 .gift-card .gc-by { margin-top: 10px; text-align: right; color: var(--muted); font-size: 14px; }
 .gift-card .gc-close { display: block; margin: 14px 0 0 auto; padding: 6px 18px; font: inherit; font-size: 15px; color: var(--fg); background: transparent; border: 1.5px solid var(--line); border-radius: 999px; cursor: pointer; }
 .gift-card .gc-close:focus-visible { outline: 2px solid var(--clover-deep); outline-offset: 3px; }
+.gift-card .gc-share { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.gift-card .gc-share-h { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+.gift-card .gc-share textarea { width: 100%; font: inherit; font-size: 14px; line-height: 1.6; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); resize: none; }
+.gift-card .gc-copy { margin-top: 6px; padding: 6px 18px; font: inherit; font-size: 15px; color: #fff; background: var(--xmas-red); border: 1.5px solid var(--xmas-red); border-radius: 999px; cursor: pointer; }
+.gift-card .gc-copy:focus-visible, .gift-card .gc-share textarea:focus-visible { outline: 2px solid var(--clover-deep); outline-offset: 2px; }
 .gift-confetti { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 44; pointer-events: none; }
 .gift-confetti i { position: absolute; left: 0; top: 0; width: 8px; height: 12px; border-radius: 2px; }
 @media (prefers-reduced-motion: reduce) { .gift { animation: none; } .gift .g-lid { transition: none; } .gift-card { animation: none; } }
@@ -304,10 +309,8 @@ main, footer { position: relative; z-index: 1; }
       <p class="intro">想對家族說的話，留在這裡。下一次打開的人，會讀到。</p>
       <noscript><p class="board-note">留言板需要開啟 JavaScript 才能使用。</p></noscript>
       <form class="compose" id="compose" autocomplete="off">
-        <label for="board-to"><strong>寫給</strong></label>
-        <select id="board-to"><option value="四葉家族">四葉家族</option><option value="一葉">一葉</option><option value="二葉">二葉</option><option value="三葉">三葉</option><option value="四葉">四葉</option><option value="八葉">八葉</option><option value="青葉">青葉</option><option value="語葉">語葉</option><option value="小語葉">小語葉</option><option value="若葉">若葉</option><option value="織語">織語</option><option value="紅葉">紅葉</option><option value="明葉">明葉</option><option value="和葉">和葉</option><option value="曦葉">曦葉</option><option value="彩葉">彩葉</option><option value="橘">橘</option></select>
         <label for="board-text"><strong>想說的話</strong></label>
-        <textarea id="board-text" maxlength="200" rows="3" placeholder="最多 200 字，不能放網址"></textarea>
+        <textarea id="board-text" maxlength="200" rows="3" placeholder="最多 200 字，不能放網址。想對哪位成員說，直接寫在裡面。"></textarea>
         <fieldset class="sign">
           <legend><strong>署名</strong></legend>
           <label><input type="radio" name="sign" value="anon" checked> 匿名</label>
@@ -319,6 +322,7 @@ main, footer { position: relative; z-index: 1; }
           <button type="submit" id="board-send">留下這句話</button>
           <span class="count" id="board-count">0 / 200</span>
         </div>
+        <p class="hint" id="board-gift-hint">留言後可以領一次禮物盒，每位訪客只能領一次。</p>
         <p class="status" id="board-status" role="status" aria-live="polite"></p>
       </form>
       <ul class="thread" id="board-thread"></ul>
@@ -463,7 +467,7 @@ main, footer { position: relative; z-index: 1; }
   var PAGE = 20, MAX = 200;
   var thread = document.getElementById('board-thread'), empty = document.getElementById('board-empty');
   var more = document.getElementById('board-more'), form = document.getElementById('compose');
-  var text = document.getElementById('board-text'), to = document.getElementById('board-to');
+  var text = document.getElementById('board-text'), TO = '四葉家族';  // 不再讓訪客選收件人；資料庫規則仍要求有這一欄
   var send = document.getElementById('board-send'), count = document.getElementById('board-count');
   var status = document.getElementById('board-status');
   var URL_RE = /(https?:|www\.|[a-z0-9-]+\.(com|net|org|tw|io|cn|jp|me|co|info|xyz|app|dev)\b)/i;
@@ -498,8 +502,8 @@ main, footer { position: relative; z-index: 1; }
     var name = document.createElement('strong'); name.textContent = String(d.name || '訪客');
     var when = document.createElement('span'); when.className = 'time';
     var t = new Date(Number(d.ts)); when.textContent = isNaN(t) ? '' : (t.getMonth() + 1) + '/' + t.getDate();
-    var target = document.createElement('span'); target.className = 'to'; target.textContent = '寫給 ' + String(d.to || '四葉家族');
-    who.appendChild(name); who.appendChild(when); who.appendChild(target);
+    who.appendChild(name); who.appendChild(when);
+    if (d.to && d.to !== '四葉家族') { var target = document.createElement('span'); target.className = 'to'; target.textContent = '寫給 ' + String(d.to); who.appendChild(target); }
     var p = document.createElement('p'); p.textContent = String(d.content || '');
     box.appendChild(who); box.appendChild(p); li.appendChild(face); li.appendChild(box);
     return li;
@@ -529,7 +533,7 @@ main, footer { position: relative; z-index: 1; }
     closeCard(); btn.classList.add('open'); cardDot = btn;
     card = document.createElement('div'); card.className = 'msg-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', '你的留言');
     var who = document.createElement('p'); who.className = 'mc-who';
-    var t = new Date(Number(d.ts)); who.textContent = String(d.name) + '　' + (isNaN(t) ? '' : (t.getMonth() + 1) + '/' + t.getDate()) + '　寫給 ' + String(d.to);
+    var t = new Date(Number(d.ts)); who.textContent = String(d.name) + '　' + (isNaN(t) ? '' : (t.getMonth() + 1) + '/' + t.getDate()) + (d.to && d.to !== '四葉家族' ? '　寫給 ' + String(d.to) : '');
     var body = document.createElement('p'); body.className = 'mc-text'; body.textContent = String(d.content);
     card.appendChild(who); card.appendChild(body); document.body.appendChild(card);
     var r = btn.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
@@ -647,6 +651,23 @@ main, footer { position: relative; z-index: 1; }
     }
     setTimeout(function () { box.remove(); }, 1600);
   }
+  // 分享文字：把訪客自己的留言和網址一起複製，收到的人（真人或 AI）不用開網頁就讀得到留言
+  var SHARE_URL = 'https://cloverai-family.github.io/cloverai-family-xmas-2026/';
+  function shareBlock(msg) {
+    var box = document.createElement('div'); box.className = 'gc-share';
+    var h = document.createElement('p'); h.className = 'gc-share-h'; h.textContent = '想讓朋友也看到你的留言？';
+    var ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 4; ta.setAttribute('aria-label', '分享文字');
+    var shareText = '我在四葉家族的聖誕留言板留了一句話：「' + msg + '」\n' + SHARE_URL;
+    ta.value = shareText;
+    var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'gc-copy'; cp.textContent = '複製';
+    cp.addEventListener('click', function () {
+      function done(ok) { cp.textContent = ok ? '已複製' : '請手動選取上方文字複製'; if (!ok) { ta.focus(); ta.select(); } setTimeout(function () { cp.textContent = '複製'; }, 2500); }
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(shareText).then(function () { done(true); }, function () { done(false); }); }
+      else { try { ta.focus(); ta.select(); done(document.execCommand('copy')); } catch (e) { done(false); } }
+    });
+    box.appendChild(h); box.appendChild(ta); box.appendChild(cp);
+    return box;
+  }
   function showBlessing(byKeyboard) {
     var b = BLESS[Math.floor(Math.random() * BLESS.length)];
     giftCardEl = document.createElement('div'); giftCardEl.className = 'gift-card'; giftCardEl.setAttribute('role', 'dialog'); giftCardEl.setAttribute('aria-label', '來自 ' + b[0] + ' 的祝福');
@@ -654,7 +675,10 @@ main, footer { position: relative; z-index: 1; }
     var by = document.createElement('p'); by.className = 'gc-by'; by.textContent = b[0];
     var x = document.createElement('button'); x.type = 'button'; x.className = 'gc-close'; x.textContent = '收下';
     x.addEventListener('click', closeGiftCard);
-    giftCardEl.appendChild(p); giftCardEl.appendChild(by); giftCardEl.appendChild(x); document.body.appendChild(giftCardEl);
+    giftCardEl.appendChild(p); giftCardEl.appendChild(by);
+    var last = lsGet('xmas-last-msg');
+    if (last) giftCardEl.appendChild(shareBlock(last));
+    giftCardEl.appendChild(x); document.body.appendChild(giftCardEl);
     x.focus({ preventScroll: true });
   }
   function openGift() {
@@ -673,6 +697,7 @@ main, footer { position: relative; z-index: 1; }
   function giftAfterDot() { setTimeout(function () { showGift(false); }, 2400); }
   function giftMarkPending() { if (giftCanPend()) lsSet('xmas-gift', '1'); }
   if (giftCanPend() && lsGet('xmas-gift') === '1') { setTimeout(function () { showGift(false); }, 1500); }
+  document.getElementById('board-gift-hint').hidden = !giftOpenWindow();  // 12/26 之後不再提禮物盒
   window.xmasGift = { show: showGift, open: openGift, mark: giftMarkPending, blessings: BLESS };
 
   var db = null;
@@ -719,12 +744,13 @@ main, footer { position: relative; z-index: 1; }
     if (who.error) { say(who.error, true); return; }
     var postName = who.name || visitorName();
     send.disabled = true; say('送出中…');
-    ref.push({ name: postName, to: to.value, content: content, ts: firebase.database.ServerValue.TIMESTAMP })
+    ref.push({ name: postName, to: TO, content: content, ts: firebase.database.ServerValue.TIMESTAMP })
       .then(function () {
         try { localStorage.setItem('xmas-last-send', String(Date.now())); } catch (err) {}
-        giftMarkPending();
-        spawnDot({ name: postName, to: to.value, content: content, ts: Date.now() });
-        text.value = ''; count.textContent = '0 / ' + MAX; say('已留下，謝謝你。');
+        giftMarkPending(); lsSet('xmas-last-msg', content);
+        spawnDot({ name: postName, to: TO, content: content, ts: Date.now() });
+        text.value = ''; count.textContent = '0 / ' + MAX;
+        say(giftOpenWindow() && lsGet('xmas-gift-done') === '1' ? '已留下，謝謝你。禮物盒每位訪客只能領一次，這次沒有新的禮物盒。' : '已留下，謝謝你。');
       })
       .catch(function () { say('送出失敗，請稍後再試。', true); })
       .then(function () { send.disabled = false; });
