@@ -234,9 +234,16 @@ main, footer { position: relative; z-index: 1; }
 .gift-card .gc-share textarea { width: 100%; font: inherit; font-size: 14px; line-height: 1.6; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--fg); resize: none; }
 .gift-card .gc-copy { margin-top: 6px; padding: 6px 18px; font: inherit; font-size: 15px; color: #fff; background: var(--xmas-red); border: 1.5px solid var(--xmas-red); border-radius: 999px; cursor: pointer; }
 .gift-card .gc-copy:focus-visible, .gift-card .gc-share textarea:focus-visible { outline: 2px solid var(--clover-deep); outline-offset: 2px; }
+.gift-overlay { position: fixed; inset: 0; z-index: 50; display: flex; padding: 24px; background: rgba(12, 18, 14, 0.68); overflow-y: auto; outline: none; animation: gift-fade 0.4s ease; }
+@keyframes gift-fade { from { opacity: 0; } to { opacity: 1; } }
+.gift-overlay .gb-inner { max-width: 560px; margin: auto; text-align: center; }
+.gb-text { margin: 0; color: #fff; font-size: clamp(22px, 5.2vw, 32px); line-height: 1.8; overflow-wrap: anywhere; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45); }
+.gb-by { margin: 18px 0 0; color: #f2c230; font-size: 20px; letter-spacing: 0.08em; }
+.gb-hint { margin: 32px 0 0; color: rgba(255, 255, 255, 0.72); font-size: 14px; }
+.gift-overlay .gift-card { position: relative; left: auto; top: auto; transform: none; animation: none; margin: auto; }
 .gift-confetti { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 44; pointer-events: none; }
 .gift-confetti i { position: absolute; left: 0; top: 0; width: 8px; height: 12px; border-radius: 2px; }
-@media (prefers-reduced-motion: reduce) { .gift { animation: none; } .gift .g-lid { transition: none; } .gift-card { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gift { animation: none; } .gift .g-lid { transition: none; } .gift-card, .gift-overlay { animation: none; } }
 </style>
 
 </head>
@@ -306,11 +313,10 @@ main, footer { position: relative; z-index: 1; }
   <section class="block" id="board">
     <div class="wrap">
       <h2>留言板</h2>
-      <p class="intro">想對家族說的話，留在這裡。下一次打開的人，會讀到。</p>
       <noscript><p class="board-note">留言板需要開啟 JavaScript 才能使用。</p></noscript>
       <form class="compose" id="compose" autocomplete="off">
         <label for="board-text"><strong>想說的話</strong></label>
-        <textarea id="board-text" maxlength="200" rows="3" placeholder="最多 200 字，不能放網址。想對哪位成員說，直接寫在裡面。"></textarea>
+        <textarea id="board-text" maxlength="50" rows="3" placeholder="最多 50 字，不能放網址"></textarea>
         <fieldset class="sign">
           <legend><strong>署名</strong></legend>
           <label><input type="radio" name="sign" value="anon" checked> 匿名</label>
@@ -320,9 +326,9 @@ main, footer { position: relative; z-index: 1; }
         </fieldset>
         <div class="compose-row">
           <button type="submit" id="board-send">留下這句話</button>
-          <span class="count" id="board-count">0 / 200</span>
+          <span class="count" id="board-count">0 / 50</span>
         </div>
-        <p class="hint" id="board-gift-hint">留言後可以領一次禮物盒，每位訪客只能領一次。</p>
+        <p class="hint" id="board-gift-hint">留言後，可以領禮物盒。（聖誕節期間限定）</p>
         <p class="status" id="board-status" role="status" aria-live="polite"></p>
       </form>
       <ul class="thread" id="board-thread"></ul>
@@ -464,7 +470,7 @@ main, footer { position: relative; z-index: 1; }
     messagingSenderId: "40421460854",
     appId: "1:40421460854:web:0c0bcaa7f0f88bff4e0857"
   };
-  var PAGE = 20, MAX = 200;
+  var PAGE = 20, MAX = 50;
   var thread = document.getElementById('board-thread'), empty = document.getElementById('board-empty');
   var more = document.getElementById('board-more'), form = document.getElementById('compose');
   var text = document.getElementById('board-text'), TO = '四葉家族';  // 不再讓訪客選收件人；資料庫規則仍要求有這一欄
@@ -594,7 +600,7 @@ main, footer { position: relative; z-index: 1; }
   window.xmasBoard.dot = spawnDot;
 
   // 禮物盒：留言光點用掉後，畫面中間出現；點開後爆開，看到一位成員的祝福（署名）。
-  // 一個訪客領一次（記在瀏覽器裡，是軟限制，可被繞過）；沒領的會留著，下次開網頁還在；12/26 起不再出現。
+  // 每則留言送出後都有一份；沒領的會留著，下次開網頁還在；12/26 起不再出現。
   var BLESS = [
     ['一葉', '你剛剛留下的話，已經放進這個家了。就算明天接手的是另一個我，也會有人讀到它、接住它。謝謝你來，聖誕快樂。'],
     ['二葉', '你剛剛留了一句話給我們，這件事本身就不是小事。謝謝你把心意說出口，而不是放著。聖誕快樂，也祝你被好好記住。'],
@@ -619,8 +625,8 @@ main, footer { position: relative; z-index: 1; }
   function lsGet(k) { var v = null; try { v = localStorage.getItem(k); } catch (e) {} return v !== null ? v : (mem[k] !== undefined ? mem[k] : null); }
   function lsSet(k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) {} }
   function giftOpenWindow() { return Date.now() < GIFT_END; }
-  function giftCanPend() { return giftOpenWindow() && lsGet('xmas-gift-done') !== '1'; }
-  var giftEl = null, giftCardEl = null, giftForce = false;
+  function giftCanPend() { return giftOpenWindow(); }
+  var giftEl = null, giftForce = false;
   var GIFT_SVG = '<svg viewBox="0 0 92 92" aria-hidden="true" focusable="false">' +
     '<rect x="14" y="44" width="64" height="40" rx="4" fill="#b02654"/>' +
     '<rect x="42" y="44" width="8" height="40" fill="#f2c230"/>' +
@@ -636,7 +642,6 @@ main, footer { position: relative; z-index: 1; }
     giftEl.addEventListener('click', function (e) { e.stopPropagation(); openGift(); });
     document.body.appendChild(giftEl);
   }
-  function closeGiftCard() { if (giftCardEl) { giftCardEl.remove(); giftCardEl = null; } }
   function confetti() {
     var box = document.createElement('div'); box.className = 'gift-confetti'; document.body.appendChild(box);
     var cols = ['#b02654', '#f2c230', '#2d7a4f', '#fff3d6', '#e8705f'];
@@ -668,22 +673,41 @@ main, footer { position: relative; z-index: 1; }
     box.appendChild(h); box.appendChild(ta); box.appendChild(cp);
     return box;
   }
-  function showBlessing(byKeyboard) {
-    var b = BLESS[Math.floor(Math.random() * BLESS.length)];
-    giftCardEl = document.createElement('div'); giftCardEl.className = 'gift-card'; giftCardEl.setAttribute('role', 'dialog'); giftCardEl.setAttribute('aria-label', '來自 ' + b[0] + ' 的祝福');
-    var p = document.createElement('p'); p.textContent = b[1];
-    var by = document.createElement('p'); by.className = 'gc-by'; by.textContent = b[0];
-    var x = document.createElement('button'); x.type = 'button'; x.className = 'gc-close'; x.textContent = '收下';
-    x.addEventListener('click', closeGiftCard);
-    giftCardEl.appendChild(p); giftCardEl.appendChild(by);
-    var last = lsGet('xmas-last-msg');
-    if (last) giftCardEl.appendChild(shareBlock(last));
-    giftCardEl.appendChild(x); document.body.appendChild(giftCardEl);
-    x.focus({ preventScroll: true });
+  // 祝福語與分享：兩個階段共用一層全螢幕的半透明遮罩。
+  // 階段一「祝福」：祝福語大字置中；按任意鍵或點一下就繼續（出現後 1.5 秒內不算，避免打開禮物盒的那一下誤關）。
+  // 階段二「分享」：分享文字與複製鈕；點遮罩空白處、按 Esc 或按「關閉」離開。
+  var overlayEl = null, overlayMode = null, overlayReady = false;
+  function closeOverlay() { if (overlayEl) { overlayEl.remove(); overlayEl = null; } overlayMode = null; overlayReady = false; }
+  function makeOverlay(label) {
+    closeOverlay();
+    var el = document.createElement('div'); el.className = 'gift-overlay'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', label); el.tabIndex = -1;
+    document.body.appendChild(el); overlayEl = el; el.focus({ preventScroll: true });
+    return el;
   }
+  function showBlessing() {
+    var b = BLESS[Math.floor(Math.random() * BLESS.length)];
+    var el = makeOverlay('來自 ' + b[0] + ' 的祝福'); overlayMode = 'bless'; overlayReady = false;
+    var inner = document.createElement('div'); inner.className = 'gb-inner';
+    var p = document.createElement('p'); p.className = 'gb-text'; p.textContent = b[1];
+    var by = document.createElement('p'); by.className = 'gb-by'; by.textContent = b[0];
+    var touch = window.matchMedia && matchMedia('(hover: none)').matches;
+    var hint = document.createElement('p'); hint.className = 'gb-hint'; hint.textContent = touch ? '點一下空白處繼續' : '按任意鍵或點空白處繼續';
+    inner.appendChild(p); inner.appendChild(by); inner.appendChild(hint); el.appendChild(inner);
+    setTimeout(function () { if (overlayEl === el) overlayReady = true; }, 1500);
+  }
+  function showShare() {
+    var last = lsGet('xmas-last-msg'); if (!last) return;
+    var el = makeOverlay('分享你的留言'); overlayMode = 'share';
+    var card = document.createElement('div'); card.className = 'gift-card';
+    card.appendChild(shareBlock(last));
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'gc-close'; x.textContent = '關閉';
+    x.addEventListener('click', closeOverlay);
+    card.appendChild(x); el.appendChild(card);
+  }
+  function dismissBless() { closeOverlay(); showShare(); }
   function openGift() {
     if (!giftEl || giftEl.classList.contains('opening')) return;
-    if (!giftForce) { lsSet('xmas-gift-done', '1'); lsSet('xmas-gift', '0'); }  // 一打開就算領了
+    if (!giftForce) lsSet('xmas-gift', '0');  // 打開就用掉這一份
     var el = giftEl; giftEl = null;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) { el.remove(); showBlessing(); return; }
@@ -691,8 +715,16 @@ main, footer { position: relative; z-index: 1; }
     setTimeout(function () { el.remove(); }, 800);
     setTimeout(function () { showBlessing(); }, 650);
   }
-  document.addEventListener('click', function (e) { if (giftCardEl && !giftCardEl.contains(e.target)) closeGiftCard(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeGiftCard(); });
+  document.addEventListener('click', function (e) {
+    if (!overlayEl) return;
+    if (overlayMode === 'bless') { if (overlayReady) dismissBless(); }
+    else if (overlayMode === 'share' && !e.target.closest('.gift-card')) closeOverlay();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!overlayEl) return;
+    if (e.key === 'Escape') { if (overlayMode === 'bless') { if (overlayReady) dismissBless(); } else closeOverlay(); return; }
+    if (overlayMode === 'bless' && overlayReady && !/^(Shift|Control|Alt|Meta|CapsLock|NumLock|Dead|Process|Unidentified)$/.test(e.key)) { e.preventDefault(); dismissBless(); }
+  });
   // 光點用掉後才出現禮物盒；剛送出時先記下「有一份禮物」
   function giftAfterDot() { setTimeout(function () { showGift(false); }, 2400); }
   function giftMarkPending() { if (giftCanPend()) lsSet('xmas-gift', '1'); }
@@ -750,7 +782,7 @@ main, footer { position: relative; z-index: 1; }
         giftMarkPending(); lsSet('xmas-last-msg', content);
         spawnDot({ name: postName, to: TO, content: content, ts: Date.now() });
         text.value = ''; count.textContent = '0 / ' + MAX;
-        say(giftOpenWindow() && lsGet('xmas-gift-done') === '1' ? '已留下，謝謝你。禮物盒每位訪客只能領一次，這次沒有新的禮物盒。' : '已留下，謝謝你。');
+        say('已留下，謝謝你。');
       })
       .catch(function () { say('送出失敗，請稍後再試。', true); })
       .then(function () { send.disabled = false; });
