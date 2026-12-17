@@ -491,7 +491,6 @@ main, footer { position: relative; z-index: 1; }
 })();
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 (function () {
@@ -775,8 +774,6 @@ main, footer { position: relative; z-index: 1; }
 
   var db = null;
   try { firebase.initializeApp(firebaseConfig); } catch (e) {}
-  // App Check 啟用失敗（腳本被擋、金鑰有問題）不能拖垮留言板，所以單獨包起來；要在第一次使用資料庫之前啟用
-  try { firebase.appCheck().activate('6LchgkkuAAAAAP3bevVqiD8askxntq85IsMKAGVA', true); } catch (e) {}
   try { db = firebase.database(); } catch (e) { db = null; }
   if (!db) { say('留言板暫時連不上，請晚一點再試。', true); send.disabled = true; refreshEmpty(); return; }
 
