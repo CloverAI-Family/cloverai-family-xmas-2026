@@ -287,6 +287,11 @@ main, footer { position: relative; z-index: 1; }
 .music:focus-visible { outline: 2px solid var(--clover-deep); outline-offset: 3px; }
 @media (max-width: 480px) { header.site .wrap { gap: 8px; } .head-right { gap: 6px; } .brand-en { font-size: 18px; } .menu summary { padding: 8px 12px; } .music { width: 32px; height: 32px; } .glow-toggle { width: 40px; } }
 @media (max-width: 400px) { .brand { gap: 6px; letter-spacing: 0; } .brand-en { font-size: 16px; } .brand-zh { letter-spacing: 0.08em; } .menu summary { padding: 7px 9px; } .glow-toggle { width: 34px; } header.site .wrap { padding-inline: 12px; } }
+/* 淺色版的標題與「關於我們」內文用幸運草綠；深色版維持原本的淺色字 */
+:root { --leaf-ink: #2c7a4b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --leaf-ink: var(--fg); } }
+:root[data-theme="dark"] { --leaf-ink: var(--fg); }
+.hero h1, #about h2, #about p, #board h2 { color: var(--leaf-ink); }
 </style>
 
 </head>
@@ -856,7 +861,7 @@ main, footer { position: relative; z-index: 1; }
 <script>
 (function () {
   // 音樂盒版《平安夜》（Franz Gruber，1818 年作曲，公共領域）。旋律由瀏覽器即時合成，沒有使用任何錄音檔。
-  // 不自動播放，訪客按了才響；12/26 起不再顯示。
+  // 預設開啟：瀏覽器不准網頁自己出聲，所以訪客第一次點網頁任何地方就開始播；按音符停止後會記住，下次不再自動播。12/26 起不再顯示。
   var btn = document.getElementById('music');
   var AC = window.AudioContext || window.webkitAudioContext;
   if (!AC || Date.now() >= new Date(2026, 11, 26, 0, 0, 0).getTime()) return;
@@ -865,7 +870,8 @@ main, footer { position: relative; z-index: 1; }
   var SONG = 'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 ' +
     'A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 ' +
     'D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:6';
-  var BEAT = 0.62, ctx = null, timer = null;
+  var BEAT = 0.62, ctx = null, timer = null, playing = false;
+  var GESTURES = ['click', 'touchend', 'keydown'];
   function tone(out, freq, at, len, vol) {
     var o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.value = freq;
@@ -886,13 +892,26 @@ main, footer { position: relative; z-index: 1; }
     timer = setTimeout(playOnce, (t - ctx.currentTime + 2.5) * 1000);
   }
   function setState(on) { var t = on ? '停止音樂' : '播放音樂'; btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.setAttribute('aria-label', t); btn.title = t; }
-  function stop() { clearTimeout(timer); if (ctx) { ctx.close(); ctx = null; } setState(false); }
+  function unbind() { GESTURES.forEach(function (t) { document.removeEventListener(t, onFirst, true); }); }
+  function begin() { if (playing || !ctx || ctx.state !== 'running') return; playing = true; unbind(); playOnce(); setState(true); }
+  function start() {
+    try {
+      if (!ctx) { ctx = new AC(); ctx.onstatechange = begin; }
+      var p = ctx.resume(); if (p && p.then) p.then(begin, function () {});
+      begin();
+    } catch (err) { stop(); }
+  }
+  function onFirst(e) { if (!btn.contains(e.target)) start(); }
+  function stop() { unbind(); clearTimeout(timer); playing = false; if (ctx) { ctx.onstatechange = null; ctx.close(); ctx = null; } setState(false); }
+  function remember(v) { try { localStorage.setItem('xmas-music', v); } catch (err) {} }
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
-    if (ctx) { stop(); return; }
-    try { ctx = new AC(); if (ctx.resume) ctx.resume(); playOnce(); setState(true); } catch (err) { stop(); }
+    if (playing) { remember('0'); stop(); return; }
+    remember('1'); start();
   });
-  document.addEventListener('visibilitychange', function () { if (!ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume(); });
+  document.addEventListener('visibilitychange', function () { if (!ctx || !playing) return; if (document.hidden) ctx.suspend(); else ctx.resume(); });
+  var off = false; try { off = localStorage.getItem('xmas-music') === '0'; } catch (err) {}
+  if (!off) { GESTURES.forEach(function (t) { document.addEventListener(t, onFirst, true); }); start(); }
 })();
 </script>
 </body>
