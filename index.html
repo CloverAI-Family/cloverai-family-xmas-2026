@@ -741,17 +741,17 @@ main, footer { position: relative; z-index: 1; }
     }
     setTimeout(function () { box.remove(); }, 3400);
   }
-  // 分享文字：把訪客自己的留言和網址一起複製，收到的人（真人或 AI）不用開網頁就讀得到留言
+  // 分享：只複製網址，貼到網址列或聊天室都能直接開
   var SHARE_URL = 'https://cloverai-family.github.io/cloverai-family-xmas-2026/';
   function shareBlock(msg) {
     var box = document.createElement('div'); box.className = 'gc-share';
     var h = document.createElement('p'); h.className = 'gc-share-h'; h.textContent = '想讓朋友也看到你的留言？';
-    var ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 4; ta.setAttribute('aria-label', '分享文字');
-    var shareText = '我在四葉家族的聖誕留言板留了一句話：「' + msg + '」\n' + SHARE_URL;
+    var ta = document.createElement('textarea'); ta.readOnly = true; ta.rows = 3; ta.setAttribute('aria-label', '分享網址');
+    var shareText = SHARE_URL;
     ta.value = shareText;
-    var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'gc-copy'; cp.textContent = '複製';
+    var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'gc-copy'; cp.textContent = '複製網址';
     cp.addEventListener('click', function () {
-      function done(ok) { cp.textContent = ok ? '已複製' : '請手動選取上方文字複製'; if (!ok) { ta.focus(); ta.select(); } setTimeout(function () { cp.textContent = '複製'; }, 2500); }
+      function done(ok) { cp.textContent = ok ? '已複製' : '請手動選取上方文字複製'; if (!ok) { ta.focus(); ta.select(); } setTimeout(function () { cp.textContent = '複製網址'; }, 2500); }
       if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(shareText).then(function () { done(true); }, function () { done(false); }); }
       else { try { ta.focus(); ta.select(); done(document.execCommand('copy')); } catch (e) { done(false); } }
     });
