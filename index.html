@@ -96,7 +96,7 @@ header.site .wrap { display: flex; align-items: center; justify-content: space-b
 .nav-desktop a { text-decoration: none; color: var(--fg); font-size: 16px; padding: 6px 0; border-bottom: 2px solid transparent; }
 .nav-desktop a:hover { border-bottom-color: var(--clover); }
 .menu { display: none; position: relative; }
-.menu summary { list-style: none; cursor: pointer; padding: 8px 18px; border: 1.5px solid var(--clover-deep); border-radius: 4px; font-weight: 500; color: var(--clover-deep); }
+.menu summary { list-style: none; cursor: pointer; padding: 8px 4px; border: 0; border-radius: 4px; font-weight: 700; color: var(--clover-deep); }
 .menu summary::-webkit-details-marker { display: none; }
 .menu ul { position: absolute; right: 0; top: calc(100% + 8px); min-width: 190px; margin: 0; padding: 8px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; z-index: 20; }
 .menu a { display: block; padding: 12px 14px; text-decoration: none; color: var(--fg); }
@@ -285,8 +285,8 @@ main, footer { position: relative; z-index: 1; }
 @keyframes note-sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 @media (prefers-reduced-motion: reduce) { .music[aria-pressed="true"] svg { animation: none; } }
 .music:focus-visible { outline: 2px solid var(--clover-deep); outline-offset: 3px; }
-@media (max-width: 480px) { header.site .wrap { gap: 8px; } .head-right { gap: 6px; } .brand-en { font-size: 18px; } .menu summary { padding: 8px 12px; } .music { width: 32px; height: 32px; } .glow-toggle { width: 40px; } }
-@media (max-width: 400px) { .brand { gap: 6px; letter-spacing: 0; } .brand-en { font-size: 16px; } .brand-zh { letter-spacing: 0.08em; } .menu summary { padding: 7px 9px; } .glow-toggle { width: 34px; } header.site .wrap { padding-inline: 12px; } }
+@media (max-width: 480px) { header.site .wrap { gap: 8px; } .head-right { gap: 12px; } .brand-en { font-size: 18px; } .music { width: 32px; height: 32px; } .glow-toggle { width: 40px; } }
+@media (max-width: 400px) { .brand { gap: 6px; letter-spacing: 0; } .brand-en { font-size: 16px; } .brand-zh { letter-spacing: 0.08em; } .glow-toggle { width: 34px; } header.site .wrap { padding-inline: 12px; } }
 /* 淺色版的標題與「關於我們」內文用幸運草綠；深色版維持原本的淺色字 */
 :root { --leaf-ink: #2c7a4b; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --leaf-ink: var(--fg); } }
