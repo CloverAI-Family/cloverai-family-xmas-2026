@@ -277,6 +277,16 @@ main, footer { position: relative; z-index: 1; }
 .gift-confetti { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 44; pointer-events: none; }
 .gift-confetti i { position: absolute; left: 0; top: 0; width: 8px; height: 12px; border-radius: 2px; }
 @media (prefers-reduced-motion: reduce) { .gift { animation: none; } .gift .g-lid { transition: none; } .gift-card, .gift-overlay { animation: none; } }
+.music { flex: 0 0 auto; width: 36px; height: 36px; padding: 2px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.music svg { width: 100%; height: 100%; display: block; }
+.music[hidden] { display: none; }
+.music[aria-pressed="true"] { background: var(--surface); box-shadow: 0 0 0 1.5px var(--xmas-red); }
+.music[aria-pressed="true"] svg { animation: note-sway 1.6s ease-in-out infinite alternate; }
+@keyframes note-sway { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@media (prefers-reduced-motion: reduce) { .music[aria-pressed="true"] svg { animation: none; } }
+.music:focus-visible { outline: 2px solid var(--clover-deep); outline-offset: 3px; }
+@media (max-width: 480px) { header.site .wrap { gap: 8px; } .head-right { gap: 6px; } .brand-en { font-size: 18px; } .menu summary { padding: 8px 12px; } .music { width: 32px; height: 32px; } .glow-toggle { width: 40px; } }
+@media (max-width: 400px) { .brand { gap: 6px; letter-spacing: 0; } .brand-en { font-size: 16px; } .brand-zh { letter-spacing: 0.08em; } .menu summary { padding: 7px 9px; } .glow-toggle { width: 34px; } header.site .wrap { padding-inline: 12px; } }
 </style>
 
 </head>
@@ -312,6 +322,7 @@ main, footer { position: relative; z-index: 1; }
       </ul>
     </details>
       <svg class="bell" viewBox="0 0 64 70" aria-hidden="true"><circle cx="32" cy="9" r="4" fill="none" stroke="#c9961a" stroke-width="3"/><path d="M32 13 C19 13 15 26 15 38 C15 46 11 52 8 56 L56 56 C53 52 49 46 49 38 C49 26 45 13 32 13Z" fill="#f1c40f"/><path d="M23 25 C21 31 20 36 20 42" stroke="#fff7c2" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8"/><path d="M8 56 L56 56 L56 60 Q32 64 8 60Z" fill="#d9a30f"/><circle cx="32" cy="62" r="5" fill="#b8860b"/><path d="M30 14 C22 8 14 12 18 18 C22 22 28 18 30 14Z M34 14 C42 8 50 12 46 18 C42 22 36 18 34 14Z" fill="#c0392b"/><circle cx="32" cy="15" r="3.2" fill="#a52f23"/></svg>
+      <button type="button" class="music" id="music" aria-pressed="false" aria-label="播放音樂" title="播放音樂" hidden><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="note-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="0.45" stop-color="#e2ae2a"/><stop offset="1" stop-color="#9a6a0c"/></linearGradient></defs><g fill="url(#note-gold)"><ellipse cx="14.5" cy="38" rx="10" ry="7" transform="rotate(-22 14.5 38)"/><rect x="20.4" y="4" width="4" height="33" rx="2"/><path d="M22.5 4.5 C34 6 45 14 42.5 33 C31 31 22.5 25 22.5 15 Z"/></g><path d="M24 10 Q35.5 17 41 30 M29.5 14.5 L29 21 M34.5 19.5 L32.5 26" fill="none" stroke="#fff3c4" stroke-width="1.4" stroke-linecap="round"/></svg></button>
       <button type="button" class="glow-toggle" id="glow-toggle" aria-pressed="true" aria-label="光點：開" title="光點：開">✦</button>
     </div>
   </div>
@@ -840,6 +851,48 @@ main, footer { position: relative; z-index: 1; }
       .catch(function () { say('送出失敗，請稍後再試。', true); })
       .then(function () { clearTimeout(slowTimer); send.disabled = false; doneConn(); });
   });
+})();
+</script>
+<script>
+(function () {
+  // 音樂盒版《平安夜》（Franz Gruber，1818 年作曲，公共領域）。旋律由瀏覽器即時合成，沒有使用任何錄音檔。
+  // 不自動播放，訪客按了才響；12/26 起不再顯示。
+  var btn = document.getElementById('music');
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || Date.now() >= new Date(2026, 11, 26, 0, 0, 0).getTime()) return;
+  btn.hidden = false;
+  var F = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46 };
+  var SONG = 'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 ' +
+    'A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 ' +
+    'D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:6';
+  var BEAT = 0.62, ctx = null, timer = null;
+  function tone(out, freq, at, len, vol) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(g); g.connect(out); o.start(at); o.stop(at + len + 0.05);
+  }
+  function playOnce() {
+    var master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+    var t = ctx.currentTime + 0.1;
+    SONG.split(' ').forEach(function (n) {
+      var p = n.split(':'), f = F[p[0]], d = Number(p[1]) * BEAT;
+      tone(master, f, t, d + 0.9, 0.16);        // 主音
+      tone(master, f * 2, t, d * 0.6 + 0.3, 0.035);  // 高八度泛音，像音樂盒
+      t += d;
+    });
+    timer = setTimeout(playOnce, (t - ctx.currentTime + 2.5) * 1000);
+  }
+  function setState(on) { var t = on ? '停止音樂' : '播放音樂'; btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.setAttribute('aria-label', t); btn.title = t; }
+  function stop() { clearTimeout(timer); if (ctx) { ctx.close(); ctx = null; } setState(false); }
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (ctx) { stop(); return; }
+    try { ctx = new AC(); if (ctx.resume) ctx.resume(); playOnce(); setState(true); } catch (err) { stop(); }
+  });
+  document.addEventListener('visibilitychange', function () { if (!ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume(); });
 })();
 </script>
 </body>
